@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আড্ডাঘর — অপরিচিত বাঙালির টেক্সট আড্ডা</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070710;
+      --panel: rgba(18, 14, 32, 0.8);
+      --border: rgba(255, 255, 255, 0.11);
+      --red: #ff2e63;
+      --gold: #ffaa00;
+      --cyan: #00f0ff;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', 'Outfit', system-ui, sans-serif; }
+    body {
+      background: var(--bg); color: var(--text); min-height: 100dvh;
+      display: flex; flex-direction: column; position: relative; overflow-x: hidden;
+    }
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; filter: blur(26px);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 46, 99, 0.2), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(0, 240, 255, 0.15), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(255, 170, 0, 0.12), transparent 45%);
+    }
+
+    /* Premium Pop-up Toast */
+    .toast-wrap {
+      position: fixed; top: 16px; right: 16px; z-index: 999;
+      display: flex; flex-direction: column; gap: 10px;
+      max-width: min(380px, calc(100vw - 32px)); pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto; position: relative; overflow: hidden;
+      background: rgba(18, 12, 28, 0.94); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+      display: flex; align-items: center; gap: 11px;
+      transform: translateX(125%); opacity: 0;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .toast.show { transform: translateX(0); opacity: 1; }
+    .toast-icon {
+      width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+      display: grid; place-items: center; font-weight: 800;
+      background: linear-gradient(135deg, var(--red), var(--gold));
+    }
+    .toast.cyan .toast-icon { background: linear-gradient(135deg, var(--cyan), #7c3aed); color: #05050b; }
+    .toast.ok .toast-icon { background: linear-gradient(135deg, var(--emerald), #059669); }
+    .toast-title { font-size: 0.9rem; font-weight: 700; }
+    .toast-sub { font-size: 0.78rem; color: var(--muted); }
+    .toast-bar {
+      position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+      background: linear-gradient(90deg, var(--red), var(--gold), var(--cyan));
+      transform-origin: left; animation: shrink 3.2s linear forwards;
+    }
+    @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 10; backdrop-filter: blur(16px);
+      background: rgba(9, 7, 16, 0.82); border-bottom: 1px solid var(--border); padding: 12px 20px;
+    }
+    .nav {
+      max-width: 1060px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-size: 1.15rem;
+      background: linear-gradient(135deg, var(--red), var(--gold));
+    }
+    .brand-name { font-size: 1.3rem; font-weight: 700; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 600; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    button { border: none; cursor: pointer; font-weight: 700; transition: transform 0.14s ease, opacity 0.2s ease; }
+    button:active { transform: scale(0.97); }
+    .btn-share {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.84rem; color: #fff;
+      background: rgba(255, 46, 99, 0.2); border: 1px solid rgba(255, 46, 99, 0.5);
+    }
+
+    /* Main Chat Shell */
+    main {
+      position: relative; z-index: 1; flex: 1; width: 100%; max-width: 1060px; margin: 0 auto;
+      padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 10px 14px;
+    }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag-btn {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.8rem;
+      background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border);
+    }
+    .tag-btn.active { background: rgba(255, 46, 99, 0.18); color: #ff6b92; border-color: rgba(255, 46, 99, 0.5); }
+    .status-chip { font-size: 0.82rem; color: var(--gold); font-weight: 700; }
+
+    .chat-shell {
+      flex: 1; min-height: 430px; max-height: calc(100dvh - 220px);
+      display: flex; flex-direction: column;
+      background: var(--panel); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px; overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .messages {
+      flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: min(78%, 540px); padding: 10px 14px; border-radius: 16px;
+      font-size: 0.96rem; line-height: 1.42; word-break: break-word;
+    }
+    .msg.me {
+      align-self: flex-end; background: linear-gradient(135deg, var(--red), #b91c6a);
+      color: #fff; border-bottom-right-radius: 4px;
+    }
+    .msg.stranger {
+      align-self: flex-start; background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border); border-bottom-left-radius: 4px;
+    }
+    .msg.sys {
+      align-self: center; font-size: 0.84rem; color: var(--muted);
+      background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1);
+      padding: 8px 14px; border-radius: 999px; text-align: center;
+    }
+    .typing { padding: 0 18px 6px; min-height: 22px; font-size: 0.82rem; color: var(--cyan); }
+
+    .composer {
+      display: flex; gap: 8px; padding: 12px;
+      border-top: 1px solid var(--border); background: rgba(8, 6, 15, 0.72);
+    }
+    .composer input {
+      flex: 1; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; color: #fff; font-size: 0.96rem; outline: none;
+    }
+    .composer input:focus { border-color: rgba(0, 240, 255, 0.5); }
+    .btn-send { padding: 0 20px; border-radius: 14px; background: var(--gold); color: #05050b; font-size: 0.95rem; }
+
+    .actions {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .btn-next {
+      flex: 1; min-width: 180px; padding: 13px 18px; border-radius: 16px; color: #fff; font-size: 0.98rem;
+      background: linear-gradient(135deg, var(--red), var(--gold));
+      box-shadow: 0 10px 26px rgba(255, 46, 99, 0.28);
+    }
+    .btn-stop {
+      padding: 13px 20px; border-radius: 16px; color: #fff; font-size: 0.95rem;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+    }
+
+    .icebreakers { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 18px 10px; }
+    .ice-btn {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem;
+      background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-mark">আ</div>
+        <div class="brand-name">আড্ডাঘর</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="pill"><span class="dot"></span><span id="onlineCount">১ জন অনলাইন</span></div>
+        <button class="btn-share" id="shareBtn" type="button">লিংক শেয়ার</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="top-bar">
+      <div class="tags" id="tagBar">
+        <button class="tag-btn active" data-tag="সবাই" type="button">সবাই</button>
+        <button class="tag-btn" data-tag="চা-আড্ডা" type="button">চা-আড্ডা</button>
+        <button class="tag-btn" data-tag="গল্পগুজব" type="button">গল্পগুজব</button>
+        <button class="tag-btn" data-tag="রাতজাগা" type="button">রাতজাগা</button>
+      </div>
+      <div class="status-chip" id="statusChip">শুধু টেক্সট চ্যাট • রেডি</div>
+    </div>
+
+    <section class="chat-shell">
+      <div class="messages" id="messages">
+        <div class="msg sys">নিচে "নতুন অপরিচিত খুঁজুন" চাপুন—শুধু টেক্সটে আড্ডা শুরু হবে।</div>
+      </div>
+      <div class="typing" id="typing"></div>
+      <div class="icebreakers">
+        <button class="ice-btn" type="button" data-q="হাই! কোথা থেকে বলছেন?">হাই! কোথা থেকে বলছেন?</button>
+        <button class="ice-btn" type="button" data-q="আজকের দিনটা কেমন গেল?">আজকের দিনটা কেমন গেল?</button>
+        <button class="ice-btn" type="button" data-q="চা নাকি কফি?">চা নাকি কফি?</button>
+      </div>
+      <form class="composer" id="chatForm">
+        <input id="chatInput" type="text" placeholder="মেসেজ লিখুন..." autocomplete="off" maxlength="350" />
+        <button class="btn-send" type="submit">পাঠান</button>
+      </form>
+    </section>
+
+    <div class="actions">
+      <button class="btn-next" id="nextBtn" type="button">নতুন অপরিচিত খুঁজুন</button>
+      <button class="btn-stop" id="stopBtn" type="button">আড্ডা শেষ</button>
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const messages = document.getElementById('messages');
+    const typingEl = document.getElementById('typing');
+    const statusChip = document.getElementById('statusChip');
+    const chatInput = document.getElementById('chatInput');
+
+    let selectedTag = 'সবাই';
+    let matched = false;
+    let typingTimer = null;
+
+    function notify(title, sub = '', variant = 'cyan') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = `toast ${variant}`;
+      const glyph = variant === 'ok' ? '✓' : variant === 'pink' ? '✦' : '💬';
+      el.innerHTML = `<div class="toast-icon">${glyph}</div><div><div class="toast-title">${title}</div>${sub ? `<div class="toast-sub">${sub}</div>` : ''}</div><div class="toast-bar"></div>`;
+      wrap.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function addMsg(text, type) {
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    document.querySelectorAll('.tag-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedTag = btn.dataset.tag;
+        notify('টপিক সেট হয়েছে', selectedTag, 'cyan');
+      };
+    });
+
+    document.querySelectorAll('.ice-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!matched) { notify('আগে কানেক্ট হোন', 'নতুন অপরিচিত খুঁজুন চাপুন', 'pink'); return; }
+        chatInput.value = btn.dataset.q;
+        chatInput.focus();
+      };
+    });
+
+    document.getElementById('nextBtn').onclick = () => {
+      matched = false;
+      typingEl.textContent = '';
+      messages.innerHTML = '<div class="msg sys">অপরিচিত কাউকে খোঁজা হচ্ছে...</div>';
+      statusChip.textContent = 'খোঁজা হচ্ছে...';
+      socket.emit('find-partner', { tag: selectedTag });
+    };
+
+    document.getElementById('stopBtn').onclick = () => {
+      matched = false;
+      typingEl.textContent = '';
+      socket.emit('stop-chat');
+      statusChip.textContent = 'আড্ডা বন্ধ';
+      addMsg('আপনি আড্ডা শেষ করেছেন।', 'sys');
+    };
+
+    socket.on('online-count', (c) => {
+      document.getElementById('onlineCount').textContent = `${c} জন অনলাইন`;
+    });
+
+    socket.on('waiting', () => {
+      statusChip.textContent = 'অপেক্ষমান...';
+      notify('কিউতে আছেন', 'একজন অপরিচিত এলেই চ্যাট শুরু হবে', 'cyan');
+    });
+
+    socket.on('matched', ({ tag }) => {
+      matched = true;
+      typingEl.textContent = '';
+      messages.innerHTML = '';
+      statusChip.textContent = `কানেক্টেড • ${tag || 'সবাই'}`;
+      addMsg('একজন অপরিচিতের সাথে যুক্ত হয়েছেন। হাই বলুন!', 'sys');
+      notify('কানেক্টেড!', 'টেক্সট আড্ডা শুরু হয়েছে', 'ok');
+    });
+
+    socket.on('chat-message', (msg) => {
+      typingEl.textContent = '';
+      addMsg(msg, 'stranger');
+    });
+
+    socket.on('typing', (isTyping) => {
+      typingEl.textContent = isTyping ? 'অপরিচিত লিখছেন...' : '';
+    });
+
+    socket.on('partner-disconnected', () => {
+      matched = false;
+      typingEl.textContent = '';
+      statusChip.textContent = 'অপরিচিত চলে গেছেন';
+      addMsg('অপরিচিত চলে গেছেন। নতুন আড্ডার জন্য নিচের বাটন চাপুন।', 'sys');
+      notify('চ্যাট শেষ', 'নতুন অপরিচিত খুঁজুন চাপুন', 'pink');
+    });
+
+    chatInput.addEventListener('input', () => {
+      if (!matched) return;
+      socket.emit('typing', true);
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => socket.emit('typing', false), 900);
+    });
+
+    document.getElementById('chatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !matched) return;
+      socket.emit('chat-message', text);
+      socket.emit('typing', false);
+      addMsg(text, 'me');
+      chatInput.value = '';
+    };
+
+    document.getElementById('shareBtn').onclick = async () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?ref=ADDAGHAR`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        notify('লিংক কপি হয়েছে', 'বন্ধুদের পাঠিয়ে দিন', 'ok');
+      } catch (e) {
+        notify('লিংক', shareUrl, 'cyan');
+      }
+    };
+  </script>
+</body>
+</html>
