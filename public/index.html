@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আড্ডাঘর — অপরিচিত বাঙালির লাইভ আড্ডা (Chat, Audio &amp; Video)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070710;
+      --panel: rgba(18, 14, 32, 0.76);
+      --border: rgba(255, 255, 255, 0.11);
+      --bengal-red: #ff2e63;
+      --bengal-gold: #ffaa00;
+      --neon-cyan: #00f0ff;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hind Siliguri', 'Outfit', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; }
+    
+    /* Ambient Glow */
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; filter: blur(24px);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(255, 46, 99, 0.2), transparent 38%),
+        radial-gradient(circle at 88% 22%, rgba(0, 240, 255, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(255, 170, 0, 0.12), transparent 42%);
+    }
+
+    /* Top Premium Toasts */
+    .toast-wrap {
+      position: fixed; top: 18px; right: 18px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px;
+      max-width: min(400px, calc(100vw - 36px)); pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto; position: relative; overflow: hidden;
+      background: rgba(18, 12, 28, 0.94); backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 18px; padding: 14px 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex; align-items: center; gap: 12px;
+      transform: translateX(125%); opacity: 0;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .toast.show { transform: translateX(0); opacity: 1; }
+    .toast-icon {
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      display: grid; place-items: center; font-weight: 800; font-size: 1.1rem;
+      background: linear-gradient(135deg, var(--bengal-red), var(--bengal-gold));
+    }
+    .toast.cyan .toast-icon { background: linear-gradient(135deg, var(--neon-cyan), #7c3aed); color: #05050b; }
+    .toast.ok .toast-icon { background: linear-gradient(135deg, var(--emerald), #059669); }
+    .toast-title { font-size: 0.94rem; font-weight: 700; }
+    .toast-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .toast-bar {
+      position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+      background: linear-gradient(90deg, var(--bengal-red), var(--bengal-gold), var(--neon-cyan));
+      transform-origin: left; animation: shrink 3.6s linear forwards;
+    }
+    @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(18px);
+      background: rgba(9, 7, 16, 0.8); border-bottom: 1px solid var(--border); padding: 14px 24px;
+    }
+    .nav { max-width: 1580px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 1.2rem;
+      background: linear-gradient(135deg, var(--bengal-red), var(--bengal-gold));
+      box-shadow: 0 0 20px rgba(255, 46, 99, 0.4);
+    }
+    .brand-name { font-weight: 700; font-size: 1.35rem; letter-spacing: 0.5px; color: #fff; }
+    .stage-pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.5px;
+      background: rgba(255, 46, 99, 0.12); color: #ff5c8a; border: 1px solid rgba(255, 46, 99, 0.35);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 12px var(--emerald); }
+    .btn-viral {
+      background: linear-gradient(135deg, rgba(255, 46, 99, 0.25), rgba(255, 170, 0, 0.2));
+      border: 1px solid var(--bengal-red); color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
+
+    /* Layout */
+    main {
+      position: relative; z-index: 1; flex: 1; width: 100%; max-width: 1580px; margin: 0 auto;
+      padding: 18px 24px 26px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 0.85fr); gap: 18px;
+    }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 125px); }
+
+    /* Media Stage */
+    .media-stage {
+      flex: 1; display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 14px; min-height: 430px;
+    }
+    .card {
+      position: relative; background: var(--panel); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px; overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .card.active-call { border-color: rgba(255, 46, 99, 0.5); box-shadow: 0 0 0 1px rgba(255, 46, 99, 0.22), 0 24px 70px rgba(0, 0, 0, 0.6); }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; background: #08060f; }
+    .hud-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 5; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(10, 8, 18, 0.75); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; padding: 24px; text-align: center; z-index: 2;
+      background: radial-gradient(circle at center, rgba(16, 12, 28, 0.82), rgba(8, 6, 14, 0.96));
+    }
+    .overlay.hidden { display: none; }
+    .pulse-ring {
+      width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--bengal-red);
+      box-shadow: 0 0 24px rgba(255, 46, 99, 0.35);
+      animation: radar 1.8s ease-out infinite;
+    }
+    @keyframes radar { 0% { transform: scale(0.85); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+
+    /* Topic/Vibe Bar */
+    .upgrade-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 12px 16px;
+    }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag-btn {
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+    }
+    .tag-btn.active { background: rgba(255, 46, 99, 0.16); color: #ff5c8a; border-color: rgba(255, 46, 99, 0.45); }
+
+    /* Control Dock */
+    .dock {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 22px; padding: 12px;
+    }
+    button { border: none; cursor: pointer; font-weight: 700; transition: transform 0.16s ease, opacity 0.2s ease; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-go { flex: 1; min-width: 170px; padding: 13px 18px; border-radius: 15px; color: #fff; font-size: 0.95rem; background: linear-gradient(135deg, var(--bengal-red), var(--bengal-gold)); box-shadow: 0 8px 24px rgba(255, 46, 99, 0.3); }
+    .btn-audio { padding: 13px 16px; border-radius: 15px; color: #05050b; background: var(--bengal-gold); }
+    .btn-video { padding: 13px 16px; border-radius: 15px; color: #fff; background: linear-gradient(135deg, var(--bengal-red), #e11d48); }
+    .btn-ghost { padding: 13px 14px; border-radius: 15px; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--border); }
+    .btn-ghost.active { background: rgba(255, 46, 99, 0.2); border-color: var(--bengal-red); }
+    .btn-danger { padding: 13px 16px; border-radius: 15px; color: #fff; background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(239, 68, 68, 0.5); }
+
+    /* Chat Panel */
+    .chat-card {
+      flex: 1; display: flex; flex-direction: column;
+      background: var(--panel); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 24px; overflow: hidden;
+    }
+    .chat-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+    }
+    .typing { font-size: 0.8rem; color: var(--bengal-gold); min-height: 18px; padding: 0 16px; }
+    .msgs { flex: 1; padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+    .msg { max-width: 84%; padding: 10px 13px; border-radius: 15px; font-size: 0.94rem; line-height: 1.4; word-break: break-word; }
+    .msg.me { align-self: flex-end; background: linear-gradient(135deg, var(--bengal-red), #c026d3); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.stranger { align-self: flex-start; background: rgba(255,255,255,0.08); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.sys { align-self: center; font-size: 0.8rem; color: var(--muted); text-align: center; }
+    .chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(8,6,15,0.65); }
+    .chat-form input { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 13px; padding: 11px 13px; color: #fff; outline: none; font-size: 0.92rem; }
+    .chat-form button { padding: 0 18px; border-radius: 13px; background: var(--bengal-gold); color: #05050b; font-weight: 800; }
+
+    /* Viral Share */
+    .viral-card {
+      background: linear-gradient(135deg, rgba(255, 46, 99, 0.16), rgba(255, 170, 0, 0.12));
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 16px;
+    }
+    .share-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .share-btn { padding: 9px 8px; border-radius: 12px; font-size: 0.8rem; color: #fff; background: rgba(5,5,14,0.68); border: 1px solid rgba(255,255,255,0.14); }
+
+    /* Request Modal */
+    .modal {
+      position: fixed; inset: 0; z-index: 9500; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 3, 10, 0.82); backdrop-filter: blur(12px); padding: 18px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 420px; border-radius: 24px; padding: 24px;
+      background: rgba(18, 14, 32, 0.96); border: 1px solid var(--bengal-red); text-align: center;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .btn-accept { padding: 12px; border-radius: 14px; background: var(--emerald); color: #04130d; }
+    .btn-decline { padding: 12px; border-radius: 14px; background: rgba(239,68,68,0.22); color: #fff; border: 1px solid rgba(239,68,68,0.5); }
+
+    @media (max-width: 1120px) {
+      main { grid-template-columns: 1fr; }
+      .left-col, .right-col { min-height: auto; }
+      .chat-card { min-height: 360px; }
+    }
+    @media (max-width: 640px) {
+      .media-stage { grid-template-columns: 1fr; grid-template-rows: 230px 160px; min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-mark">আ</div>
+        <div class="brand-name">আড্ডাঘর</div>
+        <div class="stage-pill" id="modeBadge">আড্ডার মুড: চ্যাট ঘর</div>
+      </div>
+      <div class="nav-actions">
+        <div class="pill"><span class="dot"></span><span id="onlineCount">১ জন লাইভ</span></div>
+        <button class="btn-viral" id="shareTopBtn" type="button">বন্ধুদের ডাকুন</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="left-col">
+      <div class="upgrade-bar">
+        <div class="tags" id="tagBar">
+          <button class="tag-btn active" data-tag="সবাই" type="button">সবাই</button>
+          <button class="tag-btn" data-tag="খোশগল্প" type="button">খোশগল্প</button>
+          <button class="tag-btn" data-tag="গান-বাজনা" type="button">গান-বাজনা</button>
+          <button class="tag-btn" data-tag="চা-আড্ডা" type="button">চা-আড্ডা</button>
+        </div>
+        <div style="font-size:0.8rem;color:var(--muted);">চ্যাট ➔ ভয়েস ➔ ভিডিও</div>
+      </div>
+
+      <div class="media-stage">
+        <div class="card" id="remoteCard">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <div class="hud-top">
+            <div class="chip" id="remoteChip">অপরিচিত বাঙালি // চ্যাট রুম</div>
+            <div class="chip" id="callStateChip">অপেক্ষা করুন</div>
+          </div>
+          <div class="overlay" id="mediaOverlay">
+            <div class="pulse-ring"></div>
+            <div id="mediaOverlayText" style="font-weight:700;font-size:1.05rem;">আগে লাইভ চ্যাটে আড্ডা শুরু হোক</div>
+            <div style="font-size:0.83rem;color:var(--muted);">উভয়ই রাজি হলে ভয়েস বা ভিডিও কল চালু হবে</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <video id="localVideo" autoplay playsinline muted></video>
+          <div class="hud-top">
+            <div class="chip">আপনি</div>
+            <div class="chip" id="camChip">ক্যামেরা বন্ধ</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock">
+        <button class="btn-go" id="findBtn" type="button">আড্ডা শুরু করো</button>
+        <button class="btn-audio" id="reqAudioBtn" type="button" disabled>ভয়েস কল রিকোয়েস্ট</button>
+        <button class="btn-video" id="reqVideoBtn" type="button" disabled>ভিডিও কল রিকোয়েস্ট</button>
+        <button class="btn-ghost" id="muteBtn" type="button">মিউট</button>
+        <button class="btn-ghost" id="flipBtn" type="button">ক্যামেরা ঘোরান</button>
+        <button class="btn-danger" id="stopBtn" type="button">আড্ডা ছাড়ুন</button>
+      </div>
+    </section>
+
+    <aside class="right-col">
+      <div class="chat-card">
+        <div class="chat-head">
+          <span>বাঙালি লাইভ চ্যাট</span>
+          <span id="partnerTagChip" style="font-size:0.76rem;color:var(--bengal-gold);">অপেক্ষমান</span>
+        </div>
+        <div class="msgs" id="messages">
+          <div class="msg sys">"আড্ডা শুরু করো" টিপে অপরিচিত বাঙালির সাথে মেতে উঠুন!</div>
+        </div>
+        <div class="typing" id="typingIndicator"></div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" type="text" placeholder="হাই বলুন, জমিয়ে গল্প করুন..." autocomplete="off" maxlength="350" />
+          <button type="submit">পাঠান</button>
+        </form>
+      </div>
+
+      <div class="viral-card">
+        <h3 style="font-size:0.98rem;">বন্ধুদের আড্ডায় ডাকুন</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:3px;">লিংকটি কপি করে ফেসবুক, হোয়াটসঅ্যাপ বা টেলিগ্রামে শেয়ার করুন।</p>
+        <div class="share-row">
+          <button class="share-btn" id="copyBtn" type="button">লিংক কপি</button>
+          <button class="share-btn" id="waBtn" type="button">WhatsApp</button>
+          <button class="share-btn" id="tgBtn" type="button">Telegram</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal" id="callModal">
+    <div class="modal-box">
+      <h3 id="callModalTitle" style="font-size:1.2rem;">কল করার প্রস্তাব</h3>
+      <p id="callModalSub" style="font-size:0.88rem;color:var(--muted);margin-top:8px;">অপরিচিত আড্ডাবাজ আপনার সাথে কথা বলতে চান।</p>
+      <div class="modal-actions">
+        <button class="btn-accept" id="acceptCallBtn" type="button">অনুমতি দিন</button>
+        <button class="btn-decline" id="declineCallBtn" type="button">কেটে দিন</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const remoteCard = document.getElementById('remoteCard');
+    const mediaOverlay = document.getElementById('mediaOverlay');
+    const mediaOverlayText = document.getElementById('mediaOverlayText');
+    const modeBadge = document.getElementById('modeBadge');
+    const callStateChip = document.getElementById('callStateChip');
+    const partnerTagChip = document.getElementById('partnerTagChip');
+    const messages = document.getElementById('messages');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const reqAudioBtn = document.getElementById('reqAudioBtn');
+    const reqVideoBtn = document.getElementById('reqVideoBtn');
+    const callModal = document.getElementById('callModal');
+
+    let selectedTag = 'সবাই';
+    let matched = false;
+    let callMode = 'chat';
+    let pendingRequestMode = null;
+    let localStream = null;
+    let peer = null;
+    let muted = false;
+    let facingMode = 'user';
+    let typingTimer = null;
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    function notify(title, sub = '', variant = 'pink') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = `toast ${variant}`;
+      const icon = variant === 'ok' ? '✓' : variant === 'cyan' ? '⚡' : '✦';
+      el.innerHTML = `<div class="toast-icon">${icon}</div><div><div class="toast-title">${title}</div>${sub ? `<div class="toast-sub">${sub}</div>` : ''}</div><div class="toast-bar"></div>`;
+      wrap.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, 3600);
+    }
+
+    function addMsg(text, type) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function setModeUI(mode) {
+      callMode = mode;
+      if (mode === 'chat') {
+        modeBadge.textContent = 'আড্ডার মুড: চ্যাট ঘর';
+        callStateChip.textContent = 'শুধুমাত্র টেক্সট';
+        remoteCard.classList.remove('active-call');
+        mediaOverlay.classList.remove('hidden');
+        mediaOverlayText.textContent = matched ? 'চ্যাট চলছে — ভয়েস বা ভিডিও কলের রিকোয়েস্ট পাঠান' : 'আগে লাইভ চ্যাটে আড্ডা শুরু হোক';
+      } else if (mode === 'audio') {
+        modeBadge.textContent = 'আড্ডার মুড: ভয়েস কল';
+        callStateChip.textContent = 'ভয়েস কথা চলছে';
+        remoteCard.classList.add('active-call');
+        mediaOverlay.classList.remove('hidden');
+        mediaOverlayText.textContent = 'ভয়েস কল সচল — যেকোনো সময় ভিডিও চালু করতে পারেন';
+      } else {
+        modeBadge.textContent = 'আড্ডার মুড: ভিডিও কল';
+        callStateChip.textContent = 'ভিডিও লাইভ';
+        remoteCard.classList.add('active-call');
+        mediaOverlay.classList.add('hidden');
+      }
+    }
+
+    function resetPeer() {
+      if (peer) { peer.close(); peer = null; }
+      if (localStream) { localStream.getTracks().forEa
