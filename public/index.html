@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA.LIVE — Stranger Chat, Audio &amp; Video</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #05050b;
+      --panel: rgba(16, 16, 32, 0.76);
+      --border: rgba(255, 255, 255, 0.12);
+      --pink: #ff2a85;
+      --violet: #7c3aed;
+      --cyan: #00e5ff;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; }
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; filter: blur(22px);
+      background:
+        radial-gradient(circle at 14% 16%, rgba(255, 42, 133, 0.22), transparent 36%),
+        radial-gradient(circle at 86% 22%, rgba(0, 229, 255, 0.16), transparent 38%),
+        radial-gradient(circle at 55% 92%, rgba(124, 58, 237, 0.24), transparent 45%);
+    }
+
+    /* Premium Pop-up Notifications */
+    .toast-wrap {
+      position: fixed; top: 18px; right: 18px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px;
+      max-width: min(400px, calc(100vw - 36px)); pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto; position: relative; overflow: hidden;
+      background: rgba(14, 14, 30, 0.92); backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; padding: 14px 16px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7);
+      display: flex; align-items: center; gap: 12px;
+      transform: translateX(125%); opacity: 0;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .toast.show { transform: translateX(0); opacity: 1; }
+    .toast-icon {
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      display: grid; place-items: center; font-weight: 800;
+      background: linear-gradient(135deg, var(--pink), var(--violet));
+    }
+    .toast.cyan .toast-icon { background: linear-gradient(135deg, var(--cyan), var(--violet)); color: #05050b; }
+    .toast.ok .toast-icon { background: linear-gradient(135deg, var(--emerald), #059669); }
+    .toast-title { font-size: 0.92rem; font-weight: 700; }
+    .toast-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .toast-bar {
+      position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--pink), var(--violet));
+      transform-origin: left; animation: shrink 3.6s linear forwards;
+    }
+    @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(18px);
+      background: rgba(7, 7, 15, 0.76); border-bottom: 1px solid var(--border); padding: 14px 24px;
+    }
+    .nav { max-width: 1580px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800;
+      background: linear-gradient(135deg, var(--pink), var(--violet), var(--cyan));
+    }
+    .brand-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.6px; }
+    .stage-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; letter-spacing: 0.8px;
+      background: rgba(0, 229, 255, 0.14); color: var(--cyan); border: 1px solid rgba(0, 229, 255, 0.35);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 12px var(--emerald); }
+    .btn-viral {
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.24), rgba(0, 229, 255, 0.2));
+      border: 1px solid rgba(255, 42, 133, 0.55); color: #fff; padding: 8px 15px; border-radius: 999px;
+      font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
+
+    /* Ultrawide Layout */
+    main {
+      position: relative; z-index: 1; flex: 1; width: 100%; max-width: 1580px; margin: 0 auto;
+      padding: 18px 24px 26px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 0.85fr); gap: 18px;
+    }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 125px); }
+
+    /* Media Stage (Hidden/Compact in Chat mode, expands to Audio & Video) */
+    .media-stage {
+      flex: 1; display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 14px; min-height: 430px;
+    }
+    .card {
+      position: relative; background: var(--panel); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px; overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .card.active-call { border-color: rgba(0, 229, 255, 0.5); box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.22), 0 24px 70px rgba(0, 0, 0, 0.6); }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; background: #070712; }
+    .hud-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      background: rgba(5, 5, 13, 0.72); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; padding: 24px; text-align: center;
+      background: radial-gradient(circle at center, rgba(12, 12, 26, 0.78), rgba(5, 5, 13, 0.95));
+    }
+    .overlay.hidden { display: none; }
+    .pulse-ring {
+      width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(0, 229, 255, 0.6);
+      animation: radar 1.8s ease-out infinite;
+    }
+    @keyframes radar { 0% { transform: scale(0.85); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+
+    /* Mode Upgrade Bar */
+    .upgrade-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 12px 16px;
+    }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+    }
+    .tag-btn.active { background: rgba(0, 229, 255, 0.16); color: var(--cyan); border-color: rgba(0, 229, 255, 0.45); }
+
+    /* Dock Controls */
+    .dock {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 22px; padding: 12px;
+    }
+    button { border: none; cursor: pointer; font-weight: 700; transition: transform 0.16s ease, opacity 0.2s ease; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-go { flex: 1; min-width: 150px; padding: 13px 18px; border-radius: 15px; color: #fff; background: linear-gradient(135deg, var(--pink), var(--violet)); }
+    .btn-audio { padding: 13px 16px; border-radius: 15px; color: #05050b; background: var(--cyan); }
+    .btn-video { padding: 13px 16px; border-radius: 15px; color: #fff; background: linear-gradient(135deg, var(--violet), var(--pink)); }
+    .btn-ghost { padding: 13px 14px; border-radius: 15px; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--border); }
+    .btn-ghost.active { background: rgba(255, 42, 133, 0.2); border-color: var(--pink); }
+    .btn-danger { padding: 13px 16px; border-radius: 15px; color: #fff; background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(239, 68, 68, 0.5); }
+
+    /* Chat Box (Primary Entry) */
+    .chat-card {
+      flex: 1; display: flex; flex-direction: column;
+      background: var(--panel); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 24px; overflow: hidden;
+    }
+    .chat-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+    }
+    .typing { font-size: 0.78rem; color: var(--cyan); min-height: 18px; padding: 0 16px; }
+    .msgs { flex: 1; padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+    .msg { max-width: 84%; padding: 10px 13px; border-radius: 15px; font-size: 0.92rem; line-height: 1.38; word-break: break-word; }
+    .msg.me { align-self: flex-end; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.stranger { align-self: flex-start; background: rgba(255,255,255,0.08); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.sys { align-self: center; font-size: 0.79rem; color: var(--muted); }
+    .chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(6,6,14,0.65); }
+    .chat-form input { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 13px; padding: 11px 13px; color: #fff; outline: none; }
+    .chat-form button { padding: 0 18px; border-radius: 13px; background: var(--cyan); color: #05050b; font-weight: 800; }
+
+    /* Viral Card */
+    .viral-card {
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.16), rgba(0, 229, 255, 0.12));
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 22px; padding: 16px;
+    }
+    .share-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .share-btn { padding: 9px 8px; border-radius: 12px; font-size: 0.8rem; color: #fff; background: rgba(5,5,14,0.68); border: 1px solid rgba(255,255,255,0.14); }
+
+    /* Call Request Modal */
+    .modal {
+      position: fixed; inset: 0; z-index: 9500; display: none; align-items: center; justify-content: center;
+      background: rgba(3, 3, 10, 0.8); backdrop-filter: blur(12px); padding: 18px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 420px; border-radius: 24px; padding: 24px;
+      background: rgba(16, 16, 34, 0.96); border: 1px solid rgba(0, 229, 255, 0.45); text-align: center;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .btn-accept { padding: 12px; border-radius: 14px; background: var(--emerald); color: #04130d; }
+    .btn-decline { padding: 12px; border-radius: 14px; background: rgba(239,68,68,0.22); color: #fff; border: 1px solid rgba(239,68,68,0.5); }
+
+    @media (max-width: 1120px) {
+      main { grid-template-columns: 1fr; }
+      .left-col, .right-col { min-height: auto; }
+      .chat-card { min-height: 360px; }
+    }
+    @media (max-width: 640px) {
+      .media-stage { grid-template-columns: 1fr; grid-template-rows: 230px 160px; min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div class="brand-name">AURA.LIVE</div>
+        <div class="stage-pill" id="modeBadge">MODE: CHAT FIRST</div>
+      </div>
+      <div class="nav-actions">
+        <div class="pill"><span class="dot"></span><span id="onlineCount">1 Online</span></div>
+        <button class="btn-viral" id="shareTopBtn" type="button">Viral Invite</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="left-col">
+      <div class="upgrade-bar">
+        <div class="tags" id="tagBar">
+          <button class="tag-btn active" data-tag="Global" type="button">Global</button>
+          <button class="tag-btn" data-tag="Chill" type="button">Chill</button>
+          <button class="tag-btn" data-tag="Music" type="button">Music</button>
+          <button class="tag-btn" data-tag="Gaming" type="button">Gaming</button>
+        </div>
+        <div style="font-size:0.8rem;color:var(--muted);">Chat -> Audio -> Video</div>
+      </div>
+
+      <div class="media-stage">
+        <div class="card" id="remoteCard">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <div class="hud-top">
+            <div class="chip" id="remoteChip">STRANGER // CHAT ROOM</div>
+            <div class="chip" id="callStateChip">STANDBY</div>
+          </div>
+          <div class="overlay" id="mediaOverlay">
+            <div class="pulse-ring"></div>
+            <div id="mediaOverlayText" style="font-weight:700;font-size:1.02rem;">Start in Live Chat first</div>
+            <div style="font-size:0.83rem;color:var(--muted);">Both users must approve Audio or Video call upgrade</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <video id="localVideo" autoplay playsinline muted></video>
+          <div class="hud-top">
+            <div class="chip">YOU</div>
+            <div class="chip" id="camChip">CAM OFF</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock">
+        <button class="btn-go" id="findBtn" type="button">Find Stranger Chat</button>
+        <button class="btn-audio" id="reqAudioBtn" type="button" disabled>Request Audio Call</button>
+        <button class="btn-video" id="reqVideoBtn" type="button" disabled>Request Video Call</button>
+        <button class="btn-ghost" id="muteBtn" type="button">Mute</button>
+        <button class="btn-ghost" id="flipBtn" type="button">Flip Cam</button>
+        <button class="btn-danger" id="stopBtn" type="button">Leave</button>
+      </div>
+    </section>
+
+    <aside class="right-col">
+      <div class="chat-card">
+        <div class="chat-head">
+          <span>Stranger Live Chat</span>
+          <span id="partnerTagChip" style="font-size:0.76rem;color:var(--cyan);">WAITING</span>
+        </div>
+        <div class="msgs" id="messages">
+          <div class="msg sys">Tap "Find Stranger Chat" to start texting first.</div>
+        </div>
+        <div class="typing" id="typingIndicator"></div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" type="text" placeholder="Say hi before calling..." autocomplete="off" maxlength="350" />
+          <button type="submit">Send</button>
+        </form>
+      </div>
+
+      <div class="viral-card">
+        <h3 style="font-size:0.98rem;">Go Viral Room Drop</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:3px;">Share your room link in Reels, TikTok bio, or Telegram.</p>
+        <div class="share-row">
+          <button class="share-btn" id="copyBtn" type="button">Copy Link</button>
+          <button class="share-btn" id="waBtn" type="button">WhatsApp</button>
+          <button class="share-btn" id="tgBtn" type="button">Telegram</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal" id="callModal">
+    <div class="modal-box">
+      <h3 id="callModalTitle" style="font-size:1.2rem;">Incoming Upgrade Request</h3>
+      <p id="callModalSub" style="font-size:0.88rem;color:var(--muted);margin-top:8px;">Stranger wants to switch to a call.</p>
+      <div class="modal-actions">
+        <button class="btn-accept" id="acceptCallBtn" type="button">Accept</button>
+        <button class="btn-decline" id="declineCallBtn" type="button">Decline</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const remoteCard = document.getElementById('remoteCard');
+    const mediaOverlay = document.getElementById('mediaOverlay');
+    const mediaOverlayText = document.getElementById('mediaOverlayText');
+    const modeBadge = document.getElementById('modeBadge');
+    const callStateChip = document.getElementById('callStateChip');
+    const partnerTagChip = document.getElementById('partnerTagChip');
+    const messages = document.getElementById('messages');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const reqAudioBtn = document.getElementById('reqAudioBtn');
+    const reqVideoBtn = document.getElementById('reqVideoBtn');
+    const callModal = document.getElementById('callModal');
+
+    let selectedTag = 'Global';
+    let matched = false;
+    let callMode = 'chat'; // 'chat' | 'audio' | 'video'
+    let pendingRequestMode = null;
+    let localStream = null;
+    let peer = null;
+    let muted = false;
+    let facingMode = 'user';
+    let typingTimer = null;
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    function notify(title, sub = '', variant = 'pink') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = `toast ${variant}`;
+      const icon = variant === 'ok' ? '✓' : variant === 'cyan' ? '⚡' : '✦';
+      el.innerHTML = `<div class="toast-icon">${icon}</div><div><div class="toast-title">${title}</div>${sub ? `<div class="toast-sub">${sub}</div>` : ''}</div><div class="toast-bar"></div>`;
+      wrap.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, 3600);
+    }
+
+    function addMsg(text, type) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function setModeUI(mode) {
+      callMode = mode;
+      if (mode === 'chat') {
+        modeBadge.textContent = 'MODE: CHAT FIRST';
+        callStateChip.textContent = 'TEXT ONLY';
+        remoteCard.classList.remove('active-call');
+        mediaOverlay.classList.remove('hidden');
+        mediaOverlayText.textContent = matched ? 'Chatting live — request Audio or Video above' : 'Start in Live Chat first';
+      } else if (mode === 'audio') {
+        modeBadge.textContent = 'MODE: AUDIO CALL';
+        callStateChip.textContent = 'VOICE LIVE';
+        remoteCard.classList.add('active-call');
+        mediaOverlay.classList.remove('hidden');
+        mediaOverlayText.textContent = 'Voice call active — upgrade to Video anytime';
+      } else {
+        modeBadge.textContent = 'MODE: VIDEO CALL';
+        callStateChip.textContent = 'HD VIDEO LIVE';
+        remoteCard.classList.add('active-call');
+        mediaOverlay.classList.add('hidden');
+      }
+    }
+
+    function resetPeer() {
+      if (peer) { peer.close(); peer = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      remoteVideo.srcObject = null;
+      localVideo.srcObject = null;
+      document.getElementById('camChip').textContent = 'CAM OFF';
+      setModeUI('chat');
+    }
+
+    async function ensureMedia(wantVideo) {
+      resetPeer();
+      try {
+        l
